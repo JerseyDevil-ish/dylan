@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skip Counting Interactive Worksheet</title>
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --primary-light: #dbeafe;
+    --accent: #f59e0b;
+    --accent-bg: #fef3c7;
+    --accent-border: #f59e0b;
+    --success: #10b981;
+    --success-bg: #d1fae5;
+    --error: #ef4444;
+    --error-bg: #fee2e2;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #cbd5e1;
+  }
+
+  * {
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    padding: 24px 16px;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 780px;
+    background: var(--card);
+    border-radius: 20px;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+    padding: 28px 32px 36px;
+    overflow: hidden;
+  }
+
+  .top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .mode-group {
+    display: flex;
+    gap: 8px;
+    background: #f1f5f9;
+    padding: 5px;
+    border-radius: 12px;
+  }
+
+  .mode-btn {
+    border: none;
+    background: transparent;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .mode-btn:hover {
+    color: var(--text);
+  }
+
+  .mode-btn.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+  }
+
+  .progress-pill {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--primary);
+    background: var(--primary-light);
+    padding: 8px 16px;
+    border-radius: 999px;
+  }
+
+  /* Highlighted Step Indicator + Dot Matrix at Top */
+  .step-banner {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 10px 0 28px;
+  }
+
+  .step-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--accent-bg);
+    border: 2.5px solid var(--accent-border);
+    padding: 12px 24px;
+    border-radius: 16px;
+    box-shadow: 0 4px 14px rgba(245, 158, 11, 0.2);
+  }
+
+  .step-label {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #92400e;
+  }
+
+  .step-value {
+    font-size: 28px;
+    font-weight: 800;
+    color: #b45309;
+    line-height: 1;
+  }
+
+  .dot-matrix {
+    display: inline-grid;
+    gap: 4px;
+    align-items: center;
+    justify-items: center;
+  }
+
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #d97706;
+  }
+
+  .dot-matrix.small .dot {
+    width: 6px;
+    height: 6px;
+    background: var(--primary);
+  }
+
+  /* Stage for sliding exercises */
+  .stage {
+    position: relative;
+    min-height: 220px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .exercise-card {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+  }
+
+  .exercise-card.slide-out {
+    transform: translateX(-110%);
+    opacity: 0;
+  }
+
+  .exercise-card.slide-in-start {
+    transform: translateX(110%);
+    opacity: 0;
+    transition: none;
+  }
+
+  /* 5 Squares in a row */
+  .squares-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+    width: 100%;
+    max-width: 620px;
+  }
+
+  .num-box {
+    aspect-ratio: 1 / 1;
+    border-radius: 16px;
+    border: 3px solid var(--border);
+    background: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--text);
+    user-select: none;
+    transition: all 0.2s ease;
+  }
+
+  .num-box.given {
+    background: #e2e8f0;
+    border-color: #94a3b8;
+    color: #0f172a;
+  }
+
+  .num-box.editable {
+    cursor: pointer;
+    background: #ffffff;
+    border-color: var(--primary);
+    color: var(--primary);
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.1);
+  }
+
+  .num-box.editable:hover {
+    transform: translateY(-2px);
+    background: var(--primary-light);
+  }
+
+  .num-box.editable.empty::after {
+    content: "?";
+    color: #94a3b8;
+    font-weight: 700;
+  }
+
+  .num-box.correct {
+    background: var(--success-bg);
+    border-color: var(--success);
+    color: #065f46;
+  }
+
+  .num-box.incorrect {
+    background: var(--error-bg);
+    border-color: var(--error);
+    color: #991b1b;
+    animation: shake 0.35s ease;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  /* Slowly blink & pulsate when row is complete and all correct */
+  @keyframes celebratePulse {
+    0%, 100% {
+      transform: scale(1);
+      opacity: 1;
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5);
+    }
+    50% {
+      transform: scale(1.07);
+      opacity: 0.65;
+      box-shadow: 0 0 18px 6px rgba(16, 185, 129, 0.45);
+    }
+  }
+
+  .squares-row.celebrate .num-box {
+    animation: celebratePulse 1.1s ease-in-out 2;
+    background: var(--success-bg);
+    border-color: var(--success);
+    color: #065f46;
+  }
+
+  /* Arrows with dot matrices below the row */
+  .arrows-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: 100%;
+    max-width: 500px;
+    margin-top: 14px;
+    gap: 8px;
+  }
+
+  .arrow-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .arrow-svg {
+    width: 72px;
+    height: 24px;
+    color: var(--primary);
+  }
+
+  .arrow-caption {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--primary);
+  }
+
+  /* Summary Screen */
+  .summary-box {
+    text-align: center;
+    padding: 24px 12px;
+    display: none;
+  }
+
+  .summary-box.visible {
+    display: block;
+  }
+
+  .summary-title {
+    font-size: 28px;
+    font-weight: 800;
+    color: #065f46;
+    margin-bottom: 8px;
+  }
+
+  .summary-sub {
+    font-size: 16px;
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+
+  .restart-btn {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    padding: 12px 28px;
+    font-size: 16px;
+    font-weight: 700;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+  }
+
+  .restart-btn:hover {
+    background: var(--primary-hover);
+  }
+
+  /* 5x5 Number Picker Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .picker-modal {
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 22px;
+    width: 100%;
+    max-width: 370px;
+    box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+    text-align: center;
+  }
+
+  .picker-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .picker-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .picker-legend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #92400e;
+    background: var(--accent-bg);
+    border: 1px solid var(--accent-border);
+    border-radius: 8px;
+    padding: 5px 10px;
+    margin-bottom: 12px;
+  }
+
+  .legend-swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    background: var(--accent-bg);
+    border: 2px solid var(--accent-border);
+    display: inline-block;
+  }
+
+  .close-btn {
+    border: none;
+    background: #f1f5f9;
+    color: var(--muted);
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .close-btn:hover {
+    background: #e2e8f0;
+    color: var(--text);
+  }
+
+  .grid-5x5 {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+
+  .grid-cell {
+    aspect-ratio: 1 / 1;
+    border: 2px solid #e2e8f0;
+    background: #f8fafc;
+    border-radius: 10px;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    position: relative;
+  }
+
+  .grid-cell.given-highlight {
+    background: var(--accent-bg);
+    border-color: var(--accent-border);
+    color: #92400e;
+    font-weight: 800;
+    box-shadow: 0 2px 6px rgba(245, 158, 11, 0.25);
+  }
+
+  .grid-cell:hover {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+    transform: scale(1.05);
+  }
+
+  .hint-footer {
+    margin-top: 22px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="top-bar">
+    <div class="mode-group" role="group" aria-label="Sequence Direction">
+      <button class="mode-btn active" data-mode="increasing">Increasing</button>
+      <button class="mode-btn" data-mode="decreasing">Decreasing</button>
+      <button class="mode-btn" data-mode="mixed">Mixed</button>
+    </div>
+    <div class="progress-pill" id="progressPill">Exercise 1 of 10</div>
+  </div>
+
+  <!-- Highlighted Increment Display + Dot Matrix at Top -->
+  <div class="step-banner" id="stepBanner">
+    <div class="step-badge">
+      <div>
+        <div class="step-label">Step Increment</div>
+        <div class="step-value" id="stepValue">+3</div>
+      </div>
+      <div class="dot-matrix" id="topDotMatrix" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <!-- Main Exercise Stage -->
+  <div class="stage" id="stage">
+    <div class="exercise-card" id="exerciseCard">
+      <div class="squares-row" id="squaresRow"></div>
+      <div class="arrows-row" id="arrowsRow"></div>
+    </div>
+
+    <div class="summary-box" id="summaryBox">
+      <div class="summary-title">All 10 Exercises Complete!</div>
+      <div class="summary-sub">Great job mastering your skip-counting sequences.</div>
+      <button class="restart-btn" id="restartBtn">Start New 10 Exercises</button>
+    </div>
+  </div>
+
+  <div class="hint-footer" id="hintFooter">
+    Click any empty square to open the 5&times;5 number grid and pick the missing number.
+  </div>
+</div>
+
+<!-- 5x5 Number Grid Modal -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="picker-modal" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+    <div class="picker-header">
+      <span class="picker-title" id="pickerTitle">Pick a Number</span>
+      <button class="close-btn" id="closeModalBtn" aria-label="Close">&times;</button>
+    </div>
+    <div class="picker-legend" id="pickerLegend">
+      <span class="legend-swatch"></span>
+      <span id="legendText">Given numbers highlighted</span>
+    </div>
+    <div class="grid-5x5" id="grid5x5"></div>
+  </div>
+</div>
+
+<script>
+  const TOTAL_EXERCISES = 10;
+  let mode = 'increasing';
+  let currentExerciseIndex = 0;
+  let lastStep = null;
+  let currentSequence = [];
+  let hiddenIndices = new Set();
+  let userAnswers = {};
+  let activeBoxIndex = null;
+  let isTransitioning = false;
+
+  const progressPill = document.getElementById('progressPill');
+  const stepBanner = document.getElementById('stepBanner');
+  const stepValueEl = document.getElementById('stepValue');
+  const topDotMatrixEl = document.getElementById('topDotMatrix');
+  const exerciseCard = document.getElementById('exerciseCard');
+  const squaresRow = document.getElementById('squaresRow');
+  const arrowsRow = document.getElementById('arrowsRow');
+  const summaryBox = document.getElementById('summaryBox');
+  const hintFooter = document.getElementById('hintFooter');
+  const modalBackdrop = document.getElementById('modalBackdrop');
+  const grid5x5 = document.getElementById('grid5x5');
+  const legendText = document.getElementById('legendText');
+  const closeModalBtn = document.getElementById('closeModalBtn');
+  const restartBtn = document.getElementById('restartBtn');
+
+  // Mode selector buttons
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (isTransitioning) return;
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      mode = btn.dataset.mode;
+      resetSession();
+    });
+  });
+
+  restartBtn.addEventListener('click', resetSession);
+  closeModalBtn.addEventListener('click', closePicker);
+  modalBackdrop.addEventListener('click', (e) => {
+    if (e.target === modalBackdrop) closePicker();
+  });
+
+  function renderDotMatrix(container, count) {
+    container.innerHTML = '';
+    const cols = count <= 3 ? count : Math.ceil(count / 2);
+    container.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+    for (let i = 0; i < count; i++) {
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      container.appendChild(dot);
+    }
+  }
+
+  function pickIncrement(isFirst) {
+    // First/default choice is 2..5; all exercises strictly stay within 1..5
+    const pool = isFirst ? [2, 3, 4, 5] : [1, 2, 3, 4, 5];
+    const filtered = pool.filter(n => n !== lastStep);
+    const chosen = filtered[Math.floor(Math.random() * filtered.length)];
+    lastStep = chosen;
+    return chosen;
+  }
+
+  function pickDirection() {
+    if (mode === 'increasing') return 1;
+    if (mode === 'decreasing') return -1;
+    return Math.random() < 0.5 ? 1 : -1;
+  }
+
+  function generateExercise(isFirst) {
+    const step = pickIncrement(isFirst);
+    const dir = pickDirection();
+    const signedStep = step * dir;
+
+    // Keep sequence numbers within 1..25 whenever possible so the 1-25 5x5 grid works naturally
+    let start;
+    if (dir === 1) {
+      const maxStart = Math.max(1, 25 - step * 4);
+      start = Math.floor(Math.random() * maxStart) + 1;
+    } else {
+      const minStart = step * 4 + 1;
+      const maxStart = 25;
+      start = minStart + Math.floor(Math.random() * (maxStart - minStart + 1));
+    }
+
+    currentSequence = Array.from({ length: 5 }, (_, i) => start + i * signedStep);
+
+    // Show a maximum of 2 values (so 3 or 4 squares are hidden/blank)
+    const numGiven = Math.random() < 0.5 ? 1 : 2;
+    const indices = [0, 1, 2, 3, 4];
+    for (let i = indices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [indices[i], indices[j]] = [indices[j], indices[i]];
+    }
+    const givenSet = new Set(indices.slice(0, numGiven));
+    hiddenIndices = new Set([0, 1, 2, 3, 4].filter(idx => !givenSet.has(idx)));
+    userAnswers = {};
+
+    // Update top progress & highlighted increment badge + dot matrix
+    progressPill.textContent = `Exercise ${currentExerciseIndex + 1} of ${TOTAL_EXERCISES}`;
+    const stepText = signedStep > 0 ? `+${signedStep}` : `${signedStep}`;
+    stepValueEl.textContent = stepText;
+    renderDotMatrix(topDotMatrixEl, step);
+
+    renderRow(step, stepText);
+  }
+
+  function renderRow(step, stepText) {
+    squaresRow.classList.remove('celebrate');
+    squaresRow.innerHTML = '';
+
+    currentSequence.forEach((val, idx) => {
+      const box = document.createElement('div');
+      box.className = 'num-box';
+      if (hiddenIndices.has(idx)) {
+        box.classList.add('editable');
+        if (userAnswers[idx] !== undefined) {
+          box.textContent = userAnswers[idx];
+          if (userAnswers[idx] === val) {
+            box.classList.add('correct');
+          } else {
+            box.classList.add('incorrect');
+          }
+        } else {
+          box.classList.add('empty');
+        }
+        box.addEventListener('click', () => {
+          if (!isTransitioning) openPicker(idx);
+        });
+      } else {
+        box.classList.add('given');
+        box.textContent = val;
+      }
+      squaresRow.appendChild(box);
+    });
+
+    // Render arrows + dot matrices below the row
+    arrowsRow.innerHTML = '';
+    for (let i = 0; i < 4; i++) {
+      const stepWrap = document.createElement('div');
+      stepWrap.className = 'arrow-step';
+
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 80 24');
+      svg.setAttribute('class', 'arrow-svg');
+      svg.innerHTML = `
+        <path d="M 8 6 Q 40 22 70 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+        <polyline points="63,4 71,6 67,14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      `;
+
+      const caption = document.createElement('div');
+      caption.className = 'arrow-caption';
+      caption.textContent = stepText;
+
+      const dotMat = document.createElement('div');
+      dotMat.className = 'dot-matrix small';
+      renderDotMatrix(dotMat, step);
+
+      stepWrap.appendChild(svg);
+      stepWrap.appendChild(caption);
+      stepWrap.appendChild(dotMat);
+      arrowsRow.appendChild(stepWrap);
+    }
+  }
+
+  function openPicker(boxIndex) {
+    activeBoxIndex = boxIndex;
+
+    // Collect the initial given values shown in the exercise
+    const givenValues = new Set();
+    const givenList = [];
+    currentSequence.forEach((val, idx) => {
+      if (!hiddenIndices.has(idx)) {
+        givenValues.add(val);
+        givenList.push(val);
+      }
+    });
+
+    legendText.textContent = `Starting value${givenList.length > 1 ? 's' : ''} highlighted: ${givenList.join(', ')}`;
+
+    const minSeq = Math.min(...currentSequence);
+    const maxSeq = Math.max(...currentSequence);
+
+    // Use 1 through 25 whenever all sequence numbers fit inside 1..25
+    let sortedChoices = [];
+    if (minSeq >= 1 && maxSeq <= 25) {
+      sortedChoices = Array.from({ length: 25 }, (_, i) => i + 1);
+    } else {
+      const startGrid = Math.max(1, minSeq - 2);
+      sortedChoices = Array.from({ length: 25 }, (_, i) => startGrid + i);
+    }
+
+    grid5x5.innerHTML = '';
+    sortedChoices.forEach(num => {
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      cell.className = 'grid-cell';
+      if (givenValues.has(num)) {
+        cell.classList.add('given-highlight');
+        cell.title = 'Initial given value in this row';
+      }
+      cell.textContent = num;
+      cell.addEventListener('click', () => selectNumber(num));
+      grid5x5.appendChild(cell);
+    });
+
+    modalBackdrop.classList.add('open');
+  }
+
+  function closePicker() {
+    modalBackdrop.classList.remove('open');
+    activeBoxIndex = null;
+  }
+
+  function selectNumber(num) {
+    if (activeBoxIndex === null) return;
+    userAnswers[activeBoxIndex] = num;
+    closePicker();
+
+    const step = Math.abs(currentSequence[1] - currentSequence[0]);
+    const signedStep = currentSequence[1] - currentSequence[0];
+    const stepText = signedStep > 0 ? `+${signedStep}` : `${signedStep}`;
+
+    renderRow(step, stepText);
+    checkCompletion();
+  }
+
+  function checkCompletion() {
+    for (const idx of hiddenIndices) {
+      if (userAnswers[idx] !== currentSequence[idx]) {
+        return;
+      }
+    }
+
+    // All blanks are filled and all answers are correct
+    isTransitioning = true;
+    squaresRow.classList.add('celebrate');
+
+    // Slowly blink/pulsate before sliding to the next exercise
+    setTimeout(() => {
+      exerciseCard.classList.add('slide-out');
+
+      setTimeout(() => {
+        currentExerciseIndex++;
+        if (currentExerciseIndex >= TOTAL_EXERCISES) {
+          showSummary();
+          isTransitioning = false;
+          return;
+        }
+
+        generateExercise(false);
+        exerciseCard.classList.remove('slide-out');
+        exerciseCard.classList.add('slide-in-start');
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            exerciseCard.classList.remove('slide-in-start');
+            setTimeout(() => {
+              isTransitioning = false;
+            }, 450);
+          });
+        });
+      }, 450);
+    }, 2200);
+  }
+
+  function showSummary() {
+    exerciseCard.style.display = 'none';
+    stepBanner.style.display = 'none';
+    hintFooter.style.display = 'none';
+    progressPill.textContent = `Completed 10 of 10`;
+    summaryBox.classList.add('visible');
+  }
+
+  function resetSession() {
+    isTransitioning = false;
+    currentExerciseIndex = 0;
+    lastStep = null;
+    exerciseCard.style.display = 'flex';
+    exerciseCard.classList.remove('slide-out', 'slide-in-start');
+    stepBanner.style.display = 'flex';
+    hintFooter.style.display = 'block';
+    summaryBox.classList.remove('visible');
+    generateExercise(true);
+  }
+
+  // Initialize first exercise
+  resetSession();
+</script>
+</body>
+</html>

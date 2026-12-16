@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sliding Multiple-Choice Math Worksheet with Number Bonds</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #cbd5e1;
+    --correct: #16a34a;
+    --correct-bg: #dcfce7;
+    --incorrect: #dc2626;
+    --incorrect-bg: #fee2e2;
+  }
+
+  * {
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .app-shell {
+    width: 100%;
+    max-width: 780px;
+    background: var(--surface);
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Mode Switcher Top Bar */
+  .mode-bar {
+    background: #e2e8f0;
+    padding: 12px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 1px solid #cbd5e1;
+  }
+
+  .mode-label {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #334155;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .mode-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .mode-btn {
+    padding: 8px 15px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background: #ffffff;
+    color: #334155;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+
+  .mode-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .mode-btn.active {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+  }
+
+  /* Header & Progress */
+  .top-bar {
+    padding: 16px 28px 14px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .title-group h1 {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+
+  .title-group p {
+    margin: 3px 0 0;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .stats-pill {
+    background: #eff6ff;
+    color: var(--primary);
+    font-weight: 700;
+    font-size: 0.9rem;
+    padding: 6px 14px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 5%;
+    background: var(--primary);
+    border-radius: 999px;
+    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Dot Navigation */
+  .dots-row {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 14px 20px 0;
+  }
+
+  .dot {
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border);
+    background: #fff;
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: all 0.2s ease;
+  }
+
+  .dot:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .dot.active {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: #fff;
+    transform: scale(1.12);
+  }
+
+  .dot.answered-correct {
+    background: var(--correct-bg);
+    border-color: var(--correct);
+    color: var(--correct);
+  }
+
+  .dot.answered-correct.active {
+    background: var(--correct);
+    color: #fff;
+  }
+
+  .dot.answered-incorrect {
+    background: var(--incorrect-bg);
+    border-color: var(--incorrect);
+    color: var(--incorrect);
+  }
+
+  .dot.answered-incorrect.active {
+    background: var(--incorrect);
+    color: #fff;
+  }
+
+  /* Sliding Viewport */
+  .carousel-viewport {
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .carousel-track {
+    display: flex;
+    transition: transform 0.38s cubic-bezier(0.25, 1, 0.5, 1);
+    will-change: transform;
+  }
+
+  .slide {
+    min-width: 100%;
+    padding: 24px 28px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .question-badge {
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .reminder-pill {
+    display: inline-block;
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-size: 0.92rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    margin-bottom: 16px;
+  }
+
+  .reminder-pill.add-rule {
+    background: #dbeafe;
+    color: #1e40af;
+    border: 1.5px solid #93c5fd;
+  }
+
+  .reminder-pill.sub-rule {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1.5px solid #fcd34d;
+  }
+
+  /* Equation + Number Bond Row */
+  .problem-visual-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+  }
+
+  .equation-box {
+    font-size: 3.2rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .number-bond-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 10px 16px 8px;
+  }
+
+  .nb-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .nb-svg {
+    width: 156px;
+    height: 122px;
+    overflow: visible;
+  }
+
+  .nb-line {
+    stroke: #94a3b8;
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+
+  .nb-circle {
+    fill: #ffffff;
+    stroke: #334155;
+    stroke-width: 3;
+    transition: fill 0.2s, stroke 0.2s;
+  }
+
+  .nb-circle.whole {
+    stroke-width: 3.5;
+  }
+
+  .nb-circle.unknown {
+    fill: #eff6ff;
+    stroke: var(--primary);
+    stroke-dasharray: 5 3;
+  }
+
+  .nb-circle.revealed-correct {
+    fill: var(--correct-bg);
+    stroke: var(--correct);
+    stroke-dasharray: none;
+  }
+
+  .nb-circle.revealed-incorrect {
+    fill: var(--incorrect-bg);
+    stroke: var(--incorrect);
+    stroke-dasharray: none;
+  }
+
+  .nb-num {
+    font-size: 20px;
+    font-weight: 800;
+    fill: var(--text);
+    text-anchor: middle;
+    dominant-baseline: central;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nb-num.unknown-text {
+    fill: var(--primary);
+  }
+
+  .nb-num.revealed-correct-text {
+    fill: var(--correct);
+  }
+
+  .nb-num.revealed-incorrect-text {
+    fill: var(--incorrect);
+  }
+
+  .nb-role-tag {
+    font-size: 9.5px;
+    font-weight: 700;
+    fill: #64748b;
+    text-anchor: middle;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  /* Multiple Choice Grid */
+  .choices-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    width: 100%;
+    max-width: 440px;
+    margin-bottom: 16px;
+  }
+
+  .choice-btn {
+    position: relative;
+    padding: 15px 20px;
+    font-size: 1.65rem;
+    font-weight: 800;
+    border-radius: 14px;
+    border: 2.5px solid var(--border);
+    background: #f8fafc;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.16s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .choice-letter {
+    position: absolute;
+    left: 14px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--muted);
+    background: #e2e8f0;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .choice-btn:hover:not(:disabled) {
+    border-color: var(--primary);
+    background: #eff6ff;
+    transform: translateY(-1px);
+  }
+
+  .choice-btn:disabled {
+    cursor: default;
+  }
+
+  .choice-btn.choice-correct {
+    background: var(--correct-bg);
+    border-color: var(--correct);
+    color: var(--correct);
+  }
+
+  .choice-btn.choice-correct .choice-letter {
+    background: var(--correct);
+    color: #fff;
+  }
+
+  .choice-btn.choice-incorrect {
+    background: var(--incorrect-bg);
+    border-color: var(--incorrect);
+    color: var(--incorrect);
+  }
+
+  .choice-btn.choice-incorrect .choice-letter {
+    background: var(--incorrect);
+    color: #fff;
+  }
+
+  .feedback-msg {
+    min-height: 28px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .feedback-msg.correct {
+    color: var(--correct);
+  }
+
+  .feedback-msg.incorrect {
+    color: var(--incorrect);
+  }
+
+  /* Summary Slide */
+  .summary-card {
+    padding: 6px 0;
+    width: 100%;
+  }
+
+  .score-circle {
+    width: 126px;
+    height: 126px;
+    border-radius: 50%;
+    background: #eff6ff;
+    border: 6px solid var(--primary);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 18px;
+  }
+
+  .score-circle .big-num {
+    font-size: 2.1rem;
+    font-weight: 800;
+    color: var(--primary);
+    line-height: 1;
+  }
+
+  .score-circle .sub-num {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .review-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+    gap: 8px;
+    margin: 18px 0 22px;
+    text-align: left;
+    max-height: 220px;
+    overflow-y: auto;
+    padding: 4px;
+  }
+
+  .review-item {
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .review-item.ok {
+    background: var(--correct-bg);
+    border-color: var(--correct);
+    color: var(--correct);
+  }
+
+  .review-item.bad {
+    background: var(--incorrect-bg);
+    border-color: var(--incorrect);
+    color: var(--incorrect);
+  }
+
+  /* Footer Navigation */
+  .bottom-nav {
+    padding: 16px 28px;
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
+  button.nav-btn {
+    padding: 11px 20px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.15s, opacity 0.15s;
+  }
+
+  button.nav-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--primary-hover);
+  }
+
+  .btn-secondary {
+    background: #e2e8f0;
+    color: var(--text);
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background: #cbd5e1;
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.85rem;
+    padding: 8px 12px;
+  }
+
+  .btn-ghost:hover {
+    color: var(--text);
+    background: #e2e8f0;
+  }
+
+  @media (max-width: 560px) {
+    .problem-visual-row {
+      gap: 16px;
+    }
+    .equation-box {
+      font-size: 2.4rem;
+    }
+    .choices-grid {
+      gap: 10px;
+    }
+    .choice-btn {
+      font-size: 1.4rem;
+      padding: 13px 12px;
+    }
+    .slide {
+      padding: 20px 16px 16px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- Mode Selector Buttons -->
+  <div class="mode-bar">
+    <span class="mode-label">Version:</span>
+    <div class="mode-buttons">
+      <button class="mode-btn active" id="mode-all" onclick="setMode('all')">All</button>
+      <button class="mode-btn" id="mode-mult5" onclick="setMode('mult5')">Multiples of 5 (&le; 20)</button>
+      <button class="mode-btn" id="mode-mult10" onclick="setMode('mult10')">Multiples of 10 (&le; 20)</button>
+    </div>
+  </div>
+
+  <!-- Title & Progress -->
+  <div class="top-bar">
+    <div class="header-row">
+      <div class="title-group">
+        <h1 id="modeTitle">Addition &amp; Subtraction — All</h1>
+        <p id="modeSubtitle">Positive numbers &lt; 20 &bull; Positive sums &amp; differences &lt; 20</p>
+      </div>
+      <div class="stats-pill" id="progressLabel">Question 1 of 20</div>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <!-- Numbered Dots -->
+  <div class="dots-row" id="dotsRow"></div>
+
+  <!-- Sliding Problem Cards -->
+  <div class="carousel-viewport" id="viewport">
+    <div class="carousel-track" id="carouselTrack"></div>
+  </div>
+
+  <!-- Bottom Controls -->
+  <div class="bottom-nav">
+    <button class="nav-btn btn-secondary" id="prevBtn" onclick="goToSlide(currentSlide - 1)">&larr; Previous</button>
+    <button class="nav-btn btn-ghost" onclick="initWorksheet()">&#x21bb; New Set</button>
+    <button class="nav-btn btn-primary" id="nextBtn" onclick="handleNext()">Next &rarr;</button>
+  </div>
+</div>
+
+<script>
+  const TOTAL_QUESTIONS = 20;
+  let currentMode = 'all'; // 'all' | 'mult5' | 'mult10'
+  let problems = [];
+  let currentSlide = 0; // 0..19 questions, 20 summary
+
+  function randInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function setMode(mode) {
+    currentMode = mode;
+    document.getElementById('mode-all').classList.toggle('active', mode === 'all');
+    document.getElementById('mode-mult5').classList.toggle('active', mode === 'mult5');
+    document.getElementById('mode-mult10').classList.toggle('active', mode === 'mult10');
+
+    if (mode === 'all') {
+      document.getElementById('modeTitle').textContent = 'Addition & Subtraction — All';
+      document.getElementById('modeSubtitle').textContent = 'Positive numbers < 20 • Positive sums & differences < 20';
+    } else if (mode === 'mult5') {
+      document.getElementById('modeTitle').textContent = 'Addition & Subtraction — Multiples of 5';
+      document.getElementById('modeSubtitle').textContent = 'Positive multiples of 5 • Positive sums & differences ≤ 20';
+    } else {
+      document.getElementById('modeTitle').textContent = 'Addition & Subtraction — Multiples of 10';
+      document.getElementById('modeSubtitle').textContent = 'Positive multiples of 10 • Positive sums & differences ≤ 20';
+    }
+
+    initWorksheet();
+  }
+
+  function buildProblemPool(mode) {
+    const pool = [];
+
+    if (mode === 'all') {
+      for (let a = 1; a <= 19; a++) {
+        for (let b = 1; b <= 19; b++) {
+          if (a + b < 20) {
+            pool.push({ a, b, op: '+', answer: a + b });
+          }
+          if (a - b > 0 && a - b < 20) {
+            pool.push({ a, b, op: '−', answer: a - b });
+          }
+        }
+      }
+    } else if (mode === 'mult5') {
+      const mults = [5, 10, 15, 20];
+      for (const a of mults) {
+        for (const b of mults) {
+          if (a + b > 0 && a + b <= 20) {
+            pool.push({ a, b, op: '+', answer: a + b });
+          }
+          if (a - b > 0 && a - b <= 20) {
+            pool.push({ a, b, op: '−', answer: a - b });
+          }
+        }
+      }
+    } else {
+      const mults = [10, 20];
+      for (const a of mults) {
+        for (const b of mults) {
+          if (a + b > 0 && a + b <= 20) {
+            pool.push({ a, b, op: '+', answer: a + b });
+          }
+          if (a - b > 0 && a - b <= 20) {
+            pool.push({ a, b, op: '−', answer: a - b });
+          }
+        }
+      }
+    }
+
+    return pool;
+  }
+
+  function generateChoices(answer, mode) {
+    const choices = new Set([answer]);
+
+    if (mode === 'mult10') {
+      const candidates = [10, 20, 30, 40];
+      shuffle(candidates);
+      for (const c of candidates) {
+        if (choices.size < 4) choices.add(c);
+      }
+    } else if (mode === 'mult5') {
+      const candidates = [5, 10, 15, 20];
+      shuffle(candidates);
+      for (const c of candidates) {
+        if (choices.size < 4) choices.add(c);
+      }
+      let extra = 25;
+      while (choices.size < 4) {
+        choices.add(extra);
+        extra += 5;
+      }
+    } else {
+      const offsets = [-3, -2, -1, 1, 2, 3, 4, -4];
+      shuffle(offsets);
+      for (const off of offsets) {
+        const candidate = answer + off;
+        if (candidate >= 1 && candidate < 20 && candidate !== answer) {
+          choices.add(candidate);
+        }
+        if (choices.size === 4) break;
+      }
+      while (choices.size < 4) {
+        const fallback = randInt(1, 19);
+        if (fallback !== answer) choices.add(fallback);
+      }
+    }
+
+    return shuffle(Array.from(choices));
+  }
+
+  function initWorksheet() {
+    const pool = buildProblemPool(currentMode);
+    const addPool = shuffle(pool.filter(p => p.op === '+'));
+    const subPool = shuffle(pool.filter(p => p.op === '−'));
+
+    const selected = [];
+
+    for (let i = 0; i < 10; i++) {
+      selected.push({ ...addPool[i % addPool.length] });
+    }
+    for (let i = 0; i < 10; i++) {
+      selected.push({ ...subPool[i % subPool.length] });
+    }
+
+    shuffle(selected);
+
+    problems = selected.map(p => ({
+      ...p,
+      choices: generateChoices(p.answer, currentMode),
+      selectedChoice: null,
+      isCorrect: false
+    }));
+
+    renderDots();
+    renderSlides();
+    goToSlide(0);
+  }
+
+  function renderDots() {
+    const dotsRow = document.getElementById('dotsRow');
+    dotsRow.innerHTML = '';
+    for (let i = 0; i < TOTAL_QUESTIONS; i++) {
+      const btn = document.createElement('button');
+      btn.className = 'dot';
+      btn.id = `dot-${i}`;
+      btn.textContent = i + 1;
+      btn.title = `Go to Question ${i + 1}`;
+      btn.onclick = () => goToSlide(i);
+      dotsRow.appendChild(btn);
+    }
+  }
+
+  function buildNumberBondSVG(p, idx) {
+    // For addition (a + b = ?): Whole is '?' (top), Parts are a (bottom-left) and b (bottom-right)
+    // For subtraction (a - b = ?): Whole is a (top), Parts are b (bottom-left) and '?' (bottom-right)
+    const isAddition = p.op === '+';
+    const wholeVal = isAddition ? '?' : p.a;
+    const leftPartVal = isAddition ? p.a : p.b;
+    const rightPartVal = isAddition ? p.b : '?';
+
+    const wholeClass = isAddition ? 'nb-circle whole unknown' : 'nb-circle whole';
+    const wholeTextClass = isAddition ? 'nb-num unknown-text' : 'nb-num';
+    const rightClass = isAddition ? 'nb-circle' : 'nb-circle unknown';
+    const rightTextClass = isAddition ? 'nb-num' : 'nb-num unknown-text';
+
+    return `
+      <div class="number-bond-box">
+        <div class="nb-label">Number Bond</div>
+        <svg class="nb-svg" viewBox="0 0 156 122" aria-label="Number bond diagram">
+          <!-- Connecting lines -->
+          <line class="nb-line" x1="78" y1="30" x2="36" y2="86" />
+          <line class="nb-line" x1="78" y1="30" x2="120" y2="86" />
+
+          <!-- Whole (Top) -->
+          <circle id="nb-whole-circle-${idx}" class="${wholeClass}" cx="78" cy="28" r="22" />
+          <text id="nb-whole-text-${idx}" class="${wholeTextClass}" x="78" y="28">${wholeVal}</text>
+          <text class="nb-role-tag" x="78" y="3">Whole</text>
+
+          <!-- Left Part (Bottom Left) -->
+          <circle class="nb-circle" cx="36" cy="88" r="21" />
+          <text class="nb-num" x="36" y="88">${leftPartVal}</text>
+          <text class="nb-role-tag" x="36" y="119">Part</text>
+
+          <!-- Right Part (Bottom Right) -->
+          <circle id="nb-right-circle-${idx}" class="${rightClass}" cx="120" cy="88" r="21" />
+          <text id="nb-right-text-${idx}" class="${rightTextClass}" x="120" y="88">${rightPartVal}</text>
+          <text class="nb-role-tag" x="120" y="119">Part</text>
+        </svg>
+      </div>
+    `;
+  }
+
+  function renderSlides() {
+    const track = document.getElementById('carouselTrack');
+    track.innerHTML = '';
+    const letters = ['A', 'B', 'C', 'D'];
+
+    problems.forEach((p, idx) => {
+      const slide = document.createElement('div');
+      slide.className = 'slide';
+
+      const isAddition = p.op === '+';
+      const reminderText = isAddition ? '(+) Switch around' : '(-) NO switch around';
+      const reminderClass = isAddition ? 'add-rule' : 'sub-rule';
+
+      const choicesHTML = p.choices.map((val, cIdx) => `
+        <button
+          class="choice-btn"
+          id="choice-${idx}-${cIdx}"
+          onclick="selectChoice(${idx}, ${cIdx}, ${val})"
+        >
+          <span class="choice-letter">${letters[cIdx]}</span>
+          <span>${val}</span>
+        </button>
+      `).join('');
+
+      slide.innerHTML = `
+        <div class="question-badge">Question ${idx + 1} of ${TOTAL_QUESTIONS} &bull; ${isAddition ? 'Addition' : 'Subtraction'}</div>
+        <div class="reminder-pill ${reminderClass}">${reminderText}</div>
+        <div class="problem-visual-row">
+          <div class="equation-box">${p.a} ${p.op} ${p.b} = ?</div>
+          ${buildNumberBondSVG(p, idx)}
+        </div>
+        <div class="choices-grid" id="choices-${idx}">
+          ${choicesHTML}
+        </div>
+        <div class="feedback-msg" id="feedback-${idx}"></div>
+      `;
+      track.appendChild(slide);
+    });
+
+    // Summary slide at index 20
+    const summarySlide = document.createElement('div');
+    summarySlide.className = 'slide';
+    summarySlide.id = 'summarySlide';
+    summarySlide.innerHTML = `
+      <div class="summary-card">
+        <div class="question-badge">Worksheet Complete</div>
+        <div class="score-circle">
+          <div class="big-num" id="finalScoreText">0/20</div>
+          <div class="sub-num" id="finalPctText">0%</div>
+        </div>
+        <div class="review-grid" id="reviewGrid"></div>
+        <button class="nav-btn btn-primary" onclick="initWorksheet()">Start New 20-Question Set</button>
+      </div>
+    `;
+    track.appendChild(summarySlide);
+  }
+
+  function selectChoice(qIdx, cIdx, val) {
+    const p = problems[qIdx];
+    if (p.selectedChoice !== null) return;
+
+    p.selectedChoice = val;
+    p.isCorrect = (val === p.answer);
+
+    const dot = document.getElementById(`dot-${qIdx}`);
+    const feedback = document.getElementById(`feedback-${qIdx}`);
+
+    p.choices.forEach((choiceVal, i) => {
+      const btn = document.getElementById(`choice-${qIdx}-${i}`);
+      btn.disabled = true;
+      if (choiceVal === p.answer) {
+        btn.classList.add('choice-correct');
+      } else if (i === cIdx && !p.isCorrect) {
+        btn.classList.add('choice-incorrect');
+      }
+    });
+
+    // Reveal the answer inside the unknown circle of the number bond
+    const isAddition = p.op === '+';
+    const targetCircle = document.getElementById(isAddition ? `nb-whole-circle-${qIdx}` : `nb-right-circle-${qIdx}`);
+    const targetText = document.getElementById(isAddition ? `nb-whole-text-${qIdx}` : `nb-right-text-${qIdx}`);
+    if (targetCircle && targetText) {
+      targetCircle.classList.remove('unknown');
+      targetText.classList.remove('unknown-text');
+      targetText.textContent = p.answer;
+      if (p.isCorrect) {
+        targetCircle.classList.add('revealed-correct');
+        targetText.classList.add('revealed-correct-text');
+      } else {
+        targetCircle.classList.add('revealed-incorrect');
+        targetText.classList.add('revealed-incorrect-text');
+      }
+    }
+
+    if (p.isCorrect) {
+      dot.classList.add('answered-correct');
+      feedback.className = 'feedback-msg correct';
+      feedback.textContent = '✓ Correct!';
+    } else {
+      dot.classList.add('answered-incorrect');
+      feedback.className = 'feedback-msg incorrect';
+      feedback.textContent = `✗ Incorrect — ${p.a} ${p.op} ${p.b} = ${p.answer}`;
+    }
+  }
+
+  function handleNext() {
+    if (currentSlide < TOTAL_QUESTIONS - 1) {
+      goToSlide(currentSlide + 1);
+    } else if (currentSlide === TOTAL_QUESTIONS - 1) {
+      buildSummary();
+      goToSlide(TOTAL_QUESTIONS);
+    } else {
+      initWorksheet();
+    }
+  }
+
+  function buildSummary() {
+    let correctCount = 0;
+    const reviewGrid = document.getElementById('reviewGrid');
+    reviewGrid.innerHTML = '';
+
+    problems.forEach((p, idx) => {
+      const ok = p.isCorrect;
+      if (ok) correctCount++;
+
+      if (p.selectedChoice === null) {
+        const dot = document.getElementById(`dot-${idx}`);
+        dot.classList.add('answered-incorrect');
+      }
+
+      const item = document.createElement('div');
+      item.className = `review-item ${ok ? 'ok' : 'bad'}`;
+      item.innerHTML = `<span>#${idx + 1}: ${p.a}${p.op}${p.b}</span><span>${ok ? '✓ ' + p.answer : '✗ ' + p.answer}</span>`;
+      item.title = 'Click to jump back to this problem';
+      item.onclick = () => goToSlide(idx);
+      reviewGrid.appendChild(item);
+    });
+
+    document.getElementById('finalScoreText').textContent = `${correctCount}/${TOTAL_QUESTIONS}`;
+    document.getElementById('finalPctText').textContent = `${Math.round((correctCount / TOTAL_QUESTIONS) * 100)}%`;
+  }
+
+  function goToSlide(index) {
+    if (index < 0 || index > TOTAL_QUESTIONS) return;
+    currentSlide = index;
+
+    const track = document.getElementById('carouselTrack');
+    track.style.transform = `translateX(-${currentSlide * 100}%)`;
+
+    const progressLabel = document.getElementById('progressLabel');
+    const progressFill = document.getElementById('progressFill');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+
+    if (currentSlide < TOTAL_QUESTIONS) {
+      progressLabel.textContent = `Question ${currentSlide + 1} of ${TOTAL_QUESTIONS}`;
+      progressFill.style.width = `${((currentSlide + 1) / TOTAL_QUESTIONS) * 100}%`;
+      nextBtn.textContent = currentSlide === TOTAL_QUESTIONS - 1 ? 'Finish & Score →' : 'Next →';
+    } else {
+      progressLabel.textContent = 'Results Summary';
+      progressFill.style.width = '100%';
+      nextBtn.textContent = 'New Set ↻';
+    }
+
+    prevBtn.disabled = currentSlide === 0;
+
+    for (let i = 0; i < TOTAL_QUESTIONS; i++) {
+      const dot = document.getElementById(`dot-${i}`);
+      if (dot) dot.classList.toggle('active', i === currentSlide);
+    }
+  }
+
+  // Touch swipe support
+  let touchStartX = 0;
+  const viewport = document.getElementById('viewport');
+  viewport.addEventListener('touchstart', (e) => {
+    touchStartX = e.changedTouches[0].screenX;
+  }, { passive: true });
+
+  viewport.addEventListener('touchend', (e) => {
+    const diff = e.changedTouches[0].screenX - touchStartX;
+    if (Math.abs(diff) > 50) {
+      if (diff < 0 && currentSlide < TOTAL_QUESTIONS) {
+        if (currentSlide === TOTAL_QUESTIONS - 1) buildSummary();
+        goToSlide(currentSlide + 1);
+      } else if (diff > 0 && currentSlide > 0) {
+        goToSlide(currentSlide - 1);
+      }
+    }
+  }, { passive: true });
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    if (currentSlide < TOTAL_QUESTIONS) {
+      const key = e.key.toLowerCase();
+      const map = { '1': 0, 'a': 0, '2': 1, 'b': 1, '3': 2, 'c': 2, '4': 3, 'd': 3 };
+      if (key in map) {
+        const cIdx = map[key];
+        const p = problems[currentSlide];
+        if (p && p.selectedChoice === null) {
+          selectChoice(currentSlide, cIdx, p.choices[cIdx]);
+        }
+      }
+    }
+    if (e.key === 'ArrowRight') {
+      handleNext();
+    } else if (e.key === 'ArrowLeft' && currentSlide > 0) {
+      goToSlide(currentSlide - 1);
+    }
+  });
+
+  window.addEventListener('DOMContentLoaded', initWorksheet);
+</script>
+
+</body>
+</html>
